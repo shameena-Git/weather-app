@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple Weather App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>Simple Weather App</h1>
+
+    <form id="searchForm" autocomplete="off">
+      <input id="cityInput" type="text" placeholder="Enter city (e.g. London)" required />
+      <button type="submit">Get Weather</button>
+    </form>
+
+    <div id="result" class="hidden">
+      <div class="top">
+        <img id="icon" alt="weather icon" />
+        <div>
+          <h2 id="cityName"></h2>
+          <p id="desc"></p>
+        </div>
+      </div>
+
+      <div class="details">
+        <div><strong>Temperature:</strong> <span id="temp"></span> °C</div>
+        <div><strong>Feels like:</strong> <span id="feels"></span> °C</div>
+        <div><strong>Humidity:</strong> <span id="humidity"></span>%</div>
+        <div><strong>Wind:</strong> <span id="wind"></span> m/s</div>
+      </div>
+    </div>
+
+    <p id="message" class="message"></p>
+
+    <footer>
+      <small>Data from OpenWeatherMap • Replace <code>YOUR_API_KEY_HERE</code> in the JS with your key.</small>
+    </footer>
+  </main>
+
+  <script>
+  
+  const API_KEY = 'bb4308f294a2c717dfb03721d62f0c46';
+  const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+
+    // ====== DOM ======
+    const form = document.getElementById('searchForm');
+    const cityInput = document.getElementById('cityInput');
+    const message = document.getElementById('message');
+    const result = document.getElementById('result');
+    const cityName = document.getElementById('cityName');
+    const desc = document.getElementById('desc');
+    const temp = document.getElementById('temp');
+    const feels = document.getElementById('feels');
+    const humidity = document.getElementById('humidity');
+    const wind = document.getElementById('wind');
+    const iconImg = document.getElementById('icon');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const city = cityInput.value.trim();
+      if (!city) return;
+
+      message.textContent = 'Loading...';
+      result.classList.add('hidden');
+
+      try {
+        const url = `${API_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          if (res.status === 401) throw new Error('Invalid API key — check your key.');
+          if (res.status === 404) throw new Error('City not found. Try a different name.');
+          throw new Error('Failed to fetch weather.');
+        }
+        const data = await res.json();
+
+        // Fill UI
+        cityName.textContent = `${data.name}, ${data.sys?.country || ''}`;
+        desc.textContent = data.weather?.[0]?.description?.replace(/\b\w/g, c => c.toUpperCase()) || '';
+        temp.textContent = Math.round(data.main.temp);
+        feels.textContent = Math.round(data.main.feels_like);
+        humidity.textContent = data.main.humidity;
+        wind.textContent = `${(data.wind.speed ?? 0).toFixed(1)}`;
+
+        const iconCode = data.weather?.[0]?.icon;
+        if (iconCode) {
+          iconImg.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+          iconImg.style.display = 'inline';
+        } else {
+          iconImg.style.display = 'none';
+        }
+
+        message.textContent = '';
+        result.classList.remove('hidden');
+      } catch (err) {
+        message.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
